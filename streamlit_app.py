@@ -1,6 +1,454 @@
-import streamlit as st
 
-st.title("🎈 My new app")
-st.write(
-    "Let's start building! For help and inspiration, head over to [docs.streamlit.io](https://docs.streamlit.io/)."
+import streamlit as st
+from io import BytesIO
+from pypdf import PdfReader
+
+st.set_page_config(
+    page_title="ORION | Personal AI",
+    page_icon="✦",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+.stApp{background:#080d19;color:#eef2ff;font-family:Inter,sans-serif}
+[data-testid="stSidebar"]{background:#0d1424;border-right:1px solid #25334c}
+[data-testid="stSidebar"] *{color:#e8edf8}
+.block-container{max-width:1100px;padding-top:2rem;padding-bottom:2rem}
+.orion-brand{text-align:center;padding:12px 0 28px}
+.orion-brand .symbol{font-size:42px;color:#a5afff}
+.orion-brand h1{font-size:30px;letter-spacing:5px;margin:0;color:#fff}
+.orion-brand p{font-size:10px;letter-spacing:4px;color:#8292b0;margin:4px 0 0}
+.hero{text-align:center;padding:36px 10px 28px}
+.hero-icon{width:72px;height:72px;border-radius:23px;background:linear-gradient(135deg,#344d9c,#7549b8);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;font-size:36px;box-shadow:0 0 40px #686bff55}
+.hero h1{font-size:clamp(26px,5vw,42px);font-weight:800;letter-spacing:-1px;color:#fff}
+.hero h1 span{color:#929fff}
+.hero p{color:#91a0ba;font-size:14px}
+[data-testid="stChatMessage"]{background:#111b2e;border:1px solid #25344e;border-radius:15px;padding:14px;color:#fff}
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"],
+[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] *{color:#fff!important}
+[data-testid="stChatInput"]{background:#fff!important;border:2px solid #657bff!important;border-radius:14px!important}
+[data-testid="stChatInput"] textarea{color:#000!important;background:#fff!important;-webkit-text-fill-color:#000!important;caret-color:#000!important}
+[data-testid="stChatInput"] textarea::placeholder{color:#777!important;-webkit-text-fill-color:#777!important;opacity:1!important}
+.stTextInput input,.stTextArea textarea{color:#000!important;background:#fff!important;-webkit-text-fill-color:#000!important}
+.stButton button{background:linear-gradient(100deg,#5275ff,#8957e8);color:#fff!important;border:0;border-radius:10px;font-weight:600}
+.stButton button:hover{border:1px solid #a5afff;color:#fff!important}
+div[data-testid="stFileUploader"]{background:#111b2e;border:1px solid #25344e;border-radius:12px;padding:12px}
+.status{color:#55d6a5;font-size:12px}
+.footer{text-align:center;color:#74839e;font-size:11px;padding:25px 0}
+@media(max-width:600px){.block-container{padding:1rem}.hero{padding:22px 5px}.hero h1{font-size:27px}}
+</style>
+""", unsafe_allow_html=True)
+
+
+def get_answer(prompt):
+    q = prompt.lower().strip()
+
+    if any(term in q for term in ["normalization", "normalisation", "noramlazation", "noramlization", "normalazation", "normalizaton", "normalizatoin"]):
+        return """
+## Database Normalization
+
+Normalization organizes database tables to reduce duplicate data and improve consistency.
+
+### 1NF - First Normal Form
+- Every cell contains a single value.
+- No repeating groups are allowed.
+
+### 2NF - Second Normal Form
+- The table must be in 1NF.
+- Every non-key attribute must depend on the whole candidate key.
+
+### 3NF - Third Normal Form
+- The table must be in 2NF.
+- There must be no transitive dependency of non-key attributes on a candidate key.
+
+### BCNF - Boyce-Codd Normal Form
+- For every non-trivial functional dependency, the determinant must be a superkey.
+
+### Advantages
+1. Reduces data redundancy.
+2. Improves data consistency.
+3. Helps prevent insertion, update and deletion anomalies.
+"""
+
+    if "serializability" in q or "serializable" in q:
+        return """
+## Serializability
+
+Serializability checks whether a concurrent schedule produces the same result as some serial execution of the transactions.
+
+### Conflict Serializability
+A schedule is conflict-serializable when its precedence graph is acyclic.
+
+Steps:
+1. Create one node for each transaction.
+2. Add an edge for each conflicting operation on the same data item.
+3. If the graph has no cycle, the schedule is conflict-serializable.
+"""
+
+    if "primary key" in q:
+        return """
+## Primary Key
+
+A primary key is a field, or combination of fields, that uniquely identifies each row in a table.
+
+Properties:
+- Values must be unique.
+- NULL values are not allowed.
+- A table has one primary-key constraint, which may contain multiple columns.
+
+Example: Student_ID in a Student table.
+"""
+
+    if "foreign key" in q:
+        return """
+## Foreign Key
+
+A foreign key is a field, or group of fields, that references a candidate key in another or the same table. It helps maintain referential integrity between related tables.
+"""
+
+    if "dbms" in q or "database management" in q:
+        return """
+## DBMS
+
+A Database Management System (DBMS) is software used to define, store, retrieve and manage data.
+
+Examples: MySQL, PostgreSQL, Oracle and SQLite.
+
+Main advantages:
+1. Controls data redundancy.
+2. Supports data security and access control.
+3. Helps maintain data consistency.
+4. Supports backup and recovery.
+5. Allows controlled data sharing.
+"""
+
+    if "python" in q:
+        return """
+## Python
+
+Python is a high-level, general-purpose programming language known for readable syntax.
+
+Common uses:
+1. Automation
+2. Web development
+3. Data analysis
+4. Artificial intelligence and machine learning
+5. Scripting and education
+
+Example:
+
+```python
+print("Hello, ORION!")
+```
+"""
+
+    if "operating system" in q or q == "os" or "process" in q:
+        return """
+## Operating System
+
+An operating system manages computer hardware and provides services to applications.
+
+Main responsibilities include process management, memory management, file management, device management and security.
+
+Examples include Windows, Linux and macOS.
+"""
+
+    if any(word in q for word in ["hello", "hi", "hey"]):
+        return "Hello! I am ORION. What would you like to learn or work on today?"
+
+    if "who are you" in q:
+        return "I am ORION, your personal assistant. This project is currently running in Python demo mode."
+
+    return "I am ORION. This demo can currently explain DBMS, normalization, serializability, primary keys, foreign keys, Python and operating systems. A live generative AI model is not connected yet."
+
+
+if "messages" not in st.session_state:
+    st.session_state.messages = [
+        {
+            "role": "assistant",
+            "content": "Hello! I am ORION, your personal AI assistant. How can I help you today?"
+        }
+    ]
+
+if "tasks" not in st.session_state:
+    st.session_state.tasks = []
+
+
+with st.sidebar:
+    st.markdown("""
+    <div class="orion-brand">
+      <div class="symbol">✦</div>
+      <h1>ORION</h1>
+      <p>PERSONAL AI</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("### Workspace")
+
+    section = st.radio(
+        "Navigation",
+        [
+            "AI Chat",
+            "Study Assistant",
+            "Coding Assistant",
+            "PDF Reader",
+            "Research",
+            "Tasks",
+            "Settings"
+        ],
+        label_visibility="collapsed"
+    )
+
+    st.divider()
+    st.markdown("**Personal Workspace**")
+    st.caption("Your intelligent assistant")
+
+    if st.button("Clear Chat", use_container_width=True):
+        st.session_state.messages = [
+            {
+                "role": "assistant",
+                "content": "Hello! I am ORION. How can I help you today?"
+            }
+        ]
+        st.rerun()
+
+
+st.markdown(
+    f"### {section}　　　　　　　　　 <span class='status'>● ORION is ready</span>",
+    unsafe_allow_html=True
+)
+
+
+if section == "AI Chat":
+
+    st.markdown("""
+    <div class="hero">
+      <div class="hero-icon">✦</div>
+      <h1>Your ideas. <span>My intelligence.</span></h1>
+      <p>Your personal assistant for learning, creating and getting things done.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+    prompt = st.chat_input("Ask ORION anything...")
+
+    if prompt:
+        st.session_state.messages.append(
+            {"role": "user", "content": prompt}
+        )
+        st.session_state.messages.append(
+            {"role": "assistant", "content": get_answer(prompt)}
+        )
+        st.rerun()
+
+
+elif section == "Study Assistant":
+
+    st.title("Study Assistant")
+    st.write("Ask a study question or revise a topic.")
+
+    study_question = st.text_input(
+        "Enter your question",
+        key="study_question"
+    )
+
+    if st.button("Get Explanation", key="study_button"):
+        if study_question.strip():
+            st.markdown(get_answer(study_question))
+        else:
+            st.warning("Please enter a question.")
+
+
+elif section == "Coding Assistant":
+
+    st.title("Coding Assistant")
+    st.write("Ask about Python and basic programming concepts.")
+
+    coding_question = st.text_input(
+        "What do you want to understand?",
+        key="coding_question"
+    )
+
+    if st.button("Ask ORION", key="coding_button"):
+        if coding_question.strip():
+            st.markdown(get_answer(coding_question))
+        else:
+            st.warning("Please enter a question.")
+
+
+elif section == "PDF Reader":
+
+    st.title("ORION PDF Reader")
+    st.write("Upload a text-based PDF to extract and search its contents.")
+
+    uploaded_file = st.file_uploader(
+        "Choose a PDF file",
+        type=["pdf"]
+    )
+
+    if uploaded_file is not None:
+        try:
+            reader = PdfReader(BytesIO(uploaded_file.getvalue()))
+
+            pages = [
+                (i + 1, page.extract_text() or "")
+                for i, page in enumerate(reader.pages)
+            ]
+
+            full_text = "\n\n".join(
+                f"Page {number}\n{text}"
+                for number, text in pages
+            )
+
+            st.success(
+                f"PDF loaded: {uploaded_file.name} · {len(pages)} pages"
+            )
+
+            if full_text.strip():
+                st.text_area(
+                    "Extracted text",
+                    full_text,
+                    height=320
+                )
+
+                st.download_button(
+                    "Download extracted text",
+                    full_text,
+                    file_name="orion_extracted_text.txt",
+                    mime="text/plain"
+                )
+
+                search_term = st.text_input(
+                    "Search inside this PDF",
+                    key="pdf_search"
+                )
+
+                if search_term.strip():
+                    matches = [
+                        (number, text)
+                        for number, text in pages
+                        if search_term.lower() in text.lower()
+                    ]
+
+                    if matches:
+                        st.success(
+                            f"Found matches on {len(matches)} page(s)."
+                        )
+
+                        for number, text in matches:
+                            with st.expander(f"Page {number}"):
+                                st.write(text)
+                    else:
+                        st.warning("No matching text was found.")
+
+            else:
+                st.warning(
+                    "No selectable text was found. This may be a scanned PDF and needs OCR."
+                )
+
+        except Exception as error:
+            st.error(f"Could not read this PDF: {error}")
+
+
+elif section == "Research":
+
+    st.title("Research Planner")
+
+    topic = st.text_input(
+        "Enter a research topic",
+        key="research_topic"
+    )
+
+    if st.button("Create Research Outline", key="research_button"):
+        if topic.strip():
+            st.markdown(
+                f"""## Research outline: {topic}
+
+1. Introduction and background
+2. Problem statement
+3. Research objectives
+4. Related work and literature
+5. Proposed methodology
+6. Expected results
+7. Limitations
+8. References to verify"""
+            )
+
+            st.info(
+                "This creates a starter outline; it does not perform live web research."
+            )
+        else:
+            st.warning("Please enter a topic.")
+
+
+elif section == "Tasks":
+
+    st.title("Task Manager")
+
+    new_task = st.text_input(
+        "Enter a task",
+        key="new_task"
+    )
+
+    if st.button("Add Task", key="add_task"):
+        if new_task.strip():
+            st.session_state.tasks.append(
+                {"text": new_task.strip(), "done": False}
+            )
+            st.rerun()
+        else:
+            st.warning("Please enter a task.")
+
+    st.divider()
+
+    if not st.session_state.tasks:
+        st.info("You have no tasks yet.")
+
+    for index, task in enumerate(st.session_state.tasks):
+        left, right = st.columns([5, 1])
+
+        with left:
+            checked = st.checkbox(
+                task["text"],
+                value=task["done"],
+                key=f"task_{index}"
+            )
+            st.session_state.tasks[index]["done"] = checked
+
+        with right:
+            if st.button("Delete", key=f"delete_{index}"):
+                st.session_state.tasks.pop(index)
+                st.rerun()
+
+    completed = sum(
+        1 for task in st.session_state.tasks if task["done"]
+    )
+
+    st.caption(
+        f"Completed: {completed} / {len(st.session_state.tasks)}"
+    )
+
+
+elif section == "Settings":
+
+    st.title("Settings")
+    st.write("Project: ORION Personal AI")
+    st.write("Language: Python")
+    st.write("Interface: Streamlit")
+    st.write("Current mode: Python demo")
+
+    st.info(
+        "Chat replies are predefined demo responses. Live AI, voice and persistent cloud memory are not connected yet."
+    )
+
+
+st.markdown(
+    '<div class="footer">ORION PERSONAL AI · BUILT WITH PYTHON</div>',
+    unsafe_allow_html=True
 )
