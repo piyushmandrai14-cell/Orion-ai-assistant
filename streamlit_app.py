@@ -2,6 +2,7 @@
 import streamlit as st
 from io import BytesIO
 from pypdf import PdfReader
+from gradio_client import Client
 
 st.set_page_config(
     page_title="ORION | Personal AI",
@@ -43,7 +44,85 @@ div[data-testid="stFileUploader"]{background:#111b2e;border:1px solid #25344e;bo
 """, unsafe_allow_html=True)
 
 
-def get_answer(prompt):
+
+@st.cache_resource(show_spinner=False)
+def get_universal_ai_client():
+    return Client("Zacheus10/free-ai-chat", verbose=False)
+
+
+def ask_universal_ai(prompt, history=None):
+    clean_history = []
+
+    for item in (history or [])[-8:]:
+        if not isinstance(item, dict):
+            continue
+
+        role = item.get("role")
+        content = item.get("content", "")
+
+        if role in ("user", "assistant") and isinstance(content, str):
+            if content.strip():
+                clean_history.append({
+                    "role": role,
+                    "content": content[:1200]
+                })
+
+    model_prompt = (
+        "You are ORION, a helpful universal AI assistant. "
+        "Answer questions about any subject, including education, "
+        "science, technology, programming, mathematics, history, "
+        "general knowledge and everyday topics. "
+        "Use simple English and Hinglish when appropriate. "
+        "Explain difficult topics step by step with examples. "
+        "Do not invent facts or claim to have verified current information. "
+        "For educational questions, provide clear structured answers. "
+        "Keep answers relevant to the user's question.\n\n"
+        f"User question:\n{prompt}"
+    )
+
+    client = get_universal_ai_client()
+
+    job = client.submit(
+        model_prompt,
+        clean_history,
+        640,
+        0.7,
+        api_name="/generate"
+    )
+
+    result = job.result()
+
+    if isinstance(result, (list, tuple)):
+        extracted = ""
+
+        for part in result:
+            if isinstance(part, str) and part.strip():
+                extracted = part
+                break
+
+            if isinstance(part, list):
+                for message in reversed(part):
+                    if isinstance(message, dict):
+                        if message.get("role") == "assistant":
+                            content = message.get("content")
+                            if isinstance(content, str) and content.strip():
+                                extracted = content
+                                break
+
+            if extracted:
+                break
+
+        result = extracted
+
+    answer = str(result).strip()
+
+    if not answer:
+        raise RuntimeError("The AI model returned an empty response.")
+
+    return answer
+
+
+def get_local_answer(prompt):
     q = prompt.lower().strip()
 
     if any(term in q for term in ["normalization", "normalisation", "noramlazation", "noramlization", "normalazation", "normalizaton", "normalizatoin"]):
@@ -165,6 +244,28 @@ Examples include Windows, Linux and macOS.
     return "I am ORION. This demo can currently explain DBMS, normalization, serializability, primary keys, foreign keys, Python and operating systems. A live generative AI model is not connected yet."
 
 
+def get_answer(prompt, history=None):
+    try:
+        with st.spinner("ORION is thinking..."):
+            return ask_universal_ai(prompt, history or [])
+
+    except Exception as error:
+        fallback = get_local_answer(prompt)
+
+        if "This demo can currently explain" in fallback:
+            return (
+                "The free shared AI model is temporarily unavailable "
+                "or its daily quota is exhausted. Please try later."
+            )
+
+        return (
+            fallback
+            + "\n\n*The universal AI model is temporarily unavailable; "
+            "showing a local fallback answer.*"
+        )
+
+
+
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {
@@ -243,7 +344,7 @@ if section == "AI Chat":
             {"role": "user", "content": prompt}
         )
         st.session_state.messages.append(
-            {"role": "assistant", "content": get_answer(prompt)}
+            {"role": "assistant", "content": get_answer(prompt, st.session_state.messages[:-1])}
         )
         st.rerun()
 
