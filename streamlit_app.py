@@ -332,7 +332,8 @@ with st.sidebar:
             "Research",
             "Tasks",
             "Settings"
-        ],
+            "Workflow Builder",
+],
         label_visibility="collapsed"
     )
 
