@@ -1,3 +1,4 @@
 streamlit
 pypdf
 gradio_client
+streamlit-node-editor>=0.3.2.post1

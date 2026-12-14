@@ -3,6 +3,7 @@ import streamlit as st
 import time
 from io import BytesIO
 from pypdf import PdfReader
+from streamlit_node_editor import st_node_editor
 from gradio_client import Client
 
 st.set_page_config(
@@ -498,6 +499,248 @@ elif section == "Workflow":
     if st.button("Clear Workflow History"):
         st.session_state.workflow_logs = []
         st.rerun()
+
+
+
+elif section == "Workflow Builder":
+
+    st.title("ORION Visual Workflow Builder")
+    st.caption("Create and connect AI agent nodes visually, like n8n.")
+
+    NODE_DEFS = {
+        "User Input": {
+            "category": "Input",
+            "headerColor": "#38bdf8",
+            "inputs": [],
+            "outputs": [{"name": "Question", "type": "STRING"}],
+            "params": [{
+                "key": "question",
+                "label": "Question",
+                "type": "textarea",
+                "default": "Explain Artificial Intelligence"
+            }]
+        },
+        "Intent Router": {
+            "category": "Routing",
+            "headerColor": "#a78bfa",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Route", "type": "STRING"}],
+            "params": [{
+                "key": "mode",
+                "label": "Routing",
+                "type": "select",
+                "default": "Automatic",
+                "options": ["Automatic"]
+            }]
+        },
+        "General AI Agent": {
+            "category": "Agents",
+            "headerColor": "#818cf8",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Answer", "type": "STRING"}],
+            "params": [{
+                "key": "role", "label": "Agent role",
+                "type": "string", "default": "General questions"
+            }]
+        },
+        "Study Agent": {
+            "category": "Agents",
+            "headerColor": "#34d399",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Answer", "type": "STRING"}],
+            "params": [{
+                "key": "role", "label": "Agent role",
+                "type": "string", "default": "Educational questions"
+            }]
+        },
+        "Coding Agent": {
+            "category": "Agents",
+            "headerColor": "#fbbf24",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Answer", "type": "STRING"}],
+            "params": [{
+                "key": "role", "label": "Agent role",
+                "type": "string", "default": "Programming questions"
+            }]
+        },
+        "Research Agent": {
+            "category": "Agents",
+            "headerColor": "#38bdf8",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Answer", "type": "STRING"}],
+            "params": [{
+                "key": "role", "label": "Agent role",
+                "type": "string", "default": "Research requests"
+            }]
+        },
+        "Task Agent": {
+            "category": "Agents",
+            "headerColor": "#fb923c",
+            "inputs": [{"name": "Question", "type": "STRING"}],
+            "outputs": [{"name": "Answer", "type": "STRING"}],
+            "params": [{
+                "key": "role", "label": "Agent role",
+                "type": "string", "default": "Task management"
+            }]
+        },
+        "Response Output": {
+            "category": "Output",
+            "headerColor": "#34d399",
+            "inputs": [
+                {"name": "General", "type": "STRING"},
+                {"name": "Study", "type": "STRING"},
+                {"name": "Coding", "type": "STRING"},
+                {"name": "Research", "type": "STRING"},
+                {"name": "Task", "type": "STRING"}
+            ],
+            "outputs": [],
+            "params": [{
+                "key": "format",
+                "label": "Response format",
+                "type": "select",
+                "default": "Markdown",
+                "options": ["Markdown", "Plain text"]
+            }]
+        }
+    }
+
+    initial_nodes = [
+        {"id": "input", "type": "User Input", "x": 40, "y": 220,
+         "params": {"question": "Explain Artificial Intelligence"}},
+        {"id": "router", "type": "Intent Router", "x": 330, "y": 220,
+         "params": {"mode": "Automatic"}},
+        {"id": "general", "type": "General AI Agent", "x": 650, "y": 20,
+         "params": {"role": "General questions"}},
+        {"id": "study", "type": "Study Agent", "x": 650, "y": 150,
+         "params": {"role": "Educational questions"}},
+        {"id": "coding", "type": "Coding Agent", "x": 650, "y": 280,
+         "params": {"role": "Programming questions"}},
+        {"id": "research", "type": "Research Agent", "x": 650, "y": 410,
+         "params": {"role": "Research requests"}},
+        {"id": "task", "type": "Task Agent", "x": 650, "y": 540,
+         "params": {"role": "Task management"}},
+        {"id": "output", "type": "Response Output", "x": 1050, "y": 250,
+         "params": {"format": "Markdown"}}
+    ]
+
+    initial_connections = [
+        {"id": "e1", "fromNode": "input", "fromPort": 0, "toNode": "router", "toPort": 0},
+        {"id": "e2", "fromNode": "router", "fromPort": 0, "toNode": "general", "toPort": 0},
+        {"id": "e3", "fromNode": "router", "fromPort": 0, "toNode": "study", "toPort": 0},
+        {"id": "e4", "fromNode": "router", "fromPort": 0, "toNode": "coding", "toPort": 0},
+        {"id": "e5", "fromNode": "router", "fromPort": 0, "toNode": "research", "toPort": 0},
+        {"id": "e6", "fromNode": "router", "fromPort": 0, "toNode": "task", "toPort": 0},
+        {"id": "e7", "fromNode": "general", "fromPort": 0, "toNode": "output", "toPort": 0},
+        {"id": "e8", "fromNode": "study", "fromPort": 0, "toNode": "output", "toPort": 1},
+        {"id": "e9", "fromNode": "coding", "fromPort": 0, "toNode": "output", "toPort": 2},
+        {"id": "e10", "fromNode": "research", "fromPort": 0, "toNode": "output", "toPort": 3},
+        {"id": "e11", "fromNode": "task", "fromPort": 0, "toNode": "output", "toPort": 4}
+    ]
+
+    st.write("Drag nodes, connect output ports to input ports, and edit node parameters.")
+
+    graph = st_node_editor(
+        NODE_DEFS,
+        initial_nodes=initial_nodes,
+        initial_connections=initial_connections,
+        height=720,
+        key="orion_visual_workflow"
+    )
+
+    if graph:
+        st.session_state["orion_visual_graph"] = graph
+
+    graph_state = st.session_state.get(
+        "orion_visual_graph",
+        {"nodes": initial_nodes, "connections": initial_connections}
+    )
+
+    import json
+
+    st.caption(
+        f"Nodes: {len(graph_state.get('nodes', []))} · "
+        f"Connections: {len(graph_state.get('connections', []))}"
+    )
+
+    st.download_button(
+        "Download Workflow JSON",
+        json.dumps(graph_state, indent=2),
+        file_name="orion_workflow.json",
+        mime="application/json"
+    )
+
+    if st.button("Run Workflow", type="primary"):
+        nodes = graph_state.get("nodes", [])
+        edges = graph_state.get("connections", [])
+
+        input_node = next(
+            (n for n in nodes if n["type"] == "User Input"), None
+        )
+
+        if not input_node:
+            st.error("Add a User Input node.")
+        else:
+            question = input_node.get("params", {}).get("question", "").strip()
+
+            if not question:
+                st.warning("Enter a question inside the User Input node.")
+            else:
+                q = question.lower()
+
+                if any(x in q for x in ["python", "code", "program", "debug"]):
+                    agent_type, agent_id, port = "Coding Agent", "coding", 2
+                elif any(x in q for x in ["study", "exam", "learn", "subject"]):
+                    agent_type, agent_id, port = "Study Agent", "study", 1
+                elif any(x in q for x in ["research", "literature"]):
+                    agent_type, agent_id, port = "Research Agent", "research", 3
+                elif any(x in q for x in ["task", "todo", "remind"]):
+                    agent_type, agent_id, port = "Task Agent", "task", 4
+                else:
+                    agent_type, agent_id, port = "General AI Agent", "general", 0
+
+                pairs = {
+                    (e["fromNode"], e["toNode"]) for e in edges
+                }
+
+                required = {
+                    ("input", "router"),
+                    ("router", agent_id),
+                    (agent_id, "output")
+                }
+
+                if not required.issubset(pairs):
+                    st.error("The selected agent path is not fully connected. Reconnect the nodes.")
+                else:
+                    try:
+                        with st.status("Executing ORION workflow...", expanded=True) as status:
+                            st.write("1. User Input received")
+                            st.write("2. Intent Router selected:", agent_type)
+                            st.write("3. Sending request to AI model")
+
+                            runner = globals().get("ask_universal_ai")
+                            if callable(runner):
+                                answer = runner(question, [])
+                            else:
+                                fallback = globals().get("get_answer")
+                                if not callable(fallback):
+                                    raise RuntimeError("No AI answer function is configured.")
+                                try:
+                                    answer = fallback(question, [])
+                                except TypeError:
+                                    answer = fallback(question)
+
+                            st.write("4. Response Output received")
+                            status.update(label="Workflow finished", state="complete")
+
+                        st.subheader("Workflow Result")
+                        st.markdown(answer)
+
+                    except Exception as error:
+                        status.update(label="Workflow failed", state="error")
+                        st.error(str(error))
+
+    with st.expander("View workflow data"):
+        st.json(graph_state)
 
 
 elif section == "Study Assistant":

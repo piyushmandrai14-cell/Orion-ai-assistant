@@ -5,6 +5,7 @@ description = "A simple Streamlit app template."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "streamlit-node-editor>=0.3.2.post1",
     "gradio-client",
     "pypdf>=7.3.1",
     "streamlit>=1.61.1",
