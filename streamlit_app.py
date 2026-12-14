@@ -1,5 +1,6 @@
 
 import streamlit as st
+import time
 from io import BytesIO
 from pypdf import PdfReader
 from gradio_client import Client
@@ -262,6 +263,40 @@ def get_answer(prompt, history=None):
 
 
 
+def orion_add_workflow(step, status="Completed", detail=""):
+    if "workflow_logs" not in st.session_state:
+        st.session_state.workflow_logs = []
+
+    st.session_state.workflow_logs.append({
+        "time": time.strftime("%H:%M:%S"),
+        "step": step,
+        "status": status,
+        "detail": str(detail)[:300]
+    })
+
+    st.session_state.workflow_logs = st.session_state.workflow_logs[-100:]
+
+
+def orion_intent_category(prompt):
+    q = prompt.lower()
+
+    categories = {
+        "Education": ["study", "exam", "learn", "explain", "education"],
+        "Programming": ["python", "code", "program", "debug", "function"],
+        "Science": ["science", "physics", "chemistry", "biology", "universe"],
+        "Mathematics": ["math", "calculate", "equation", "formula", "solve"],
+        "Research": ["research", "analysis", "history", "topic", "compare"],
+        "General Knowledge": ["who", "when", "where", "why", "what"]
+    }
+
+    for category, keywords in categories.items():
+        if any(word in q for word in keywords):
+            return category
+
+    return "General Question"
+
+
+
 if "messages" not in st.session_state:
     st.session_state.messages = [
         {
@@ -289,6 +324,7 @@ with st.sidebar:
         "Navigation",
         [
             "AI Chat",
+            "Workflow",
             "Study Assistant",
             "Coding Assistant",
             "PDF Reader",
@@ -339,9 +375,128 @@ if section == "AI Chat":
         st.session_state.messages.append(
             {"role": "user", "content": prompt}
         )
-        st.session_state.messages.append(
-            {"role": "assistant", "content": get_answer(prompt, st.session_state.messages[:-1])}
+
+        category = orion_intent_category(prompt)
+
+        orion_add_workflow(
+            "User input received",
+            "Completed",
+            prompt
         )
+
+        orion_add_workflow(
+            "Intent analysis completed",
+            "Completed",
+            category
+        )
+
+        orion_add_workflow(
+            "Universal AI request submitted",
+            "Started",
+            "Sending request to the connected AI model."
+        )
+
+        try:
+            with st.status("ORION is processing your request...", expanded=True) as tracker:
+                tracker.write("Step 1: User request received.")
+                tracker.write(f"Step 2: Intent category: {category}")
+                tracker.write("Step 3: Connecting to Universal AI model.")
+
+                answer = get_answer(
+                    prompt,
+                    st.session_state.messages[:-1]
+                )
+
+                if any(word in answer.lower() for word in [
+                    "temporarily unavailable",
+                    "quota is exhausted",
+                    "showing a local fallback"
+                ]):
+                    orion_add_workflow(
+                        "AI service unavailable; fallback response shown",
+                        "Fallback",
+                        answer[:250]
+                    )
+                    tracker.update(
+                        label="AI unavailable — fallback response shown",
+                        state="error"
+                    )
+                else:
+                    orion_add_workflow(
+                        "AI response generated",
+                        "Completed",
+                        "Response returned to ORION Chat."
+                    )
+                    tracker.write("Step 4: Response received successfully.")
+                    tracker.update(
+                        label="ORION workflow completed",
+                        state="complete"
+                    )
+
+        except Exception as error:
+            answer = "ORION could not complete this request. Please try again."
+            orion_add_workflow(
+                "AI execution failed",
+                "Failed",
+                str(error)
+            )
+
+        st.session_state.messages.append(
+            {"role": "assistant", "content": answer}
+        )
+
+        st.rerun()
+
+
+
+elif section == "Workflow":
+
+    st.title("ORION Agent Workflow")
+    st.caption("Execution timeline of actual ORION operations.")
+
+    logs = st.session_state.get("workflow_logs", [])
+
+    total = len(logs)
+    completed = sum(1 for item in logs if item["status"] == "Completed")
+    failed = sum(1 for item in logs if item["status"] in ("Failed", "Fallback"))
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Total Events", total)
+    col2.metric("Completed", completed)
+    col3.metric("Issues", failed)
+
+    st.divider()
+    st.subheader("Execution Timeline")
+
+    if logs:
+        for item in reversed(logs):
+            status = item["status"]
+
+            symbol = {
+                "Completed": "✅",
+                "Started": "🔄",
+                "Failed": "❌",
+                "Fallback": "⚠️"
+            }.get(status, "•")
+
+            with st.container(border=True):
+                st.markdown(
+                    f"**{symbol} {item['step']}**"
+                )
+                st.caption(
+                    f"Time: {item['time']} · Status: {status}"
+                )
+
+                if item["detail"]:
+                    st.write(item["detail"])
+
+    else:
+        st.info(
+            "No workflow activity yet. Open AI Chat and ask ORION a question."
+        )
+
+    if st.button("Clear Workflow History"):
+        st.session_state.workflow_logs = []
         st.rerun()
 
 
