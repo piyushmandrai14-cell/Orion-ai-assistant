@@ -52,7 +52,6 @@ dependencies = [
     { name = "gradio-client" },
     { name = "pypdf" },
     { name = "streamlit" },
-    { name = "streamlit-node-editor" },
 ]
 
 [package.metadata]
@@ -60,7 +59,6 @@ requires-dist = [
     { name = "gradio-client" },
     { name = "pypdf", specifier = ">=7.3.1" },
     { name = "streamlit", specifier = ">=1.61.1" },
-    { name = "streamlit-node-editor", specifier = ">=0.3.2.post1" },
 ]
 
 [[package]]
@@ -734,18 +732,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/38/47/ea7596bda2d303370b6129688e09a44e5faa64e5b9d86cba4d89ae60a16f/streamlit-1.67.0.tar.gz", hash = "sha256:58159dae1199212250bfa5fbba0740996129003266c2c37d465151ef76c48f3b", size = 10672027, upload-time = "2026-11-05T19:53:54.821Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/58/c4/59f60e52e8f679488bf0caecbe3a8469af1d3d72c352bb0f306915a3e667/streamlit-1.67.0-py3-none-any.whl", hash = "sha256:f29da87c443bfbdfc52738616e3d65745d438e718da8faf69e2be0da1e52ce64", size = 11235773, upload-time = "2026-11-05T19:53:51.688Z" },
-]
-
-[[package]]
-name = "streamlit-node-editor"
-version = "0.3.2.post1"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "streamlit" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/d3/49/8cb5646757b54309a2a5a2df28f4196aa781237bbb1fd49a0659d069af96/streamlit_node_editor-0.3.2.post1.tar.gz", hash = "sha256:423c634f73e8ad071be300369bf3de135f93ad00b55b0318f203e415b5add629", size = 421856, upload-time = "2026-10-28T21:29:00.065Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/23/11/4d1c187ce2183550759d1f0ce46eba0f7a41090374cde87d809f055842f4/streamlit_node_editor-0.3.2.post1-py3-none-any.whl", hash = "sha256:04e09bc996d0e42cbf5aa5ce1ba2d77cf1fac31ee2b6d9f943f3f6b47a4dfec4", size = 421031, upload-time = "2026-10-28T21:28:51.81Z" },
 ]
 
 [[package]]
