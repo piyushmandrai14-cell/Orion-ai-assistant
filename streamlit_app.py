@@ -82,16 +82,12 @@ def ask_universal_ai(prompt, history=None):
 
     client = get_universal_ai_client()
 
-    job = client.submit(
-        model_prompt,
-        clean_history,
-        640,
-        0.7,
-        api_name="/generate"
-    )
-
-    result = job.result()
-
+    result = client.predict(
+    model_prompt,
+    640,
+    0.7,
+    api_name="/generate"
+)
     if isinstance(result, (list, tuple)):
         extracted = ""
 
