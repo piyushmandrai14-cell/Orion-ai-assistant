@@ -324,7 +324,6 @@ with st.sidebar:
         "Navigation",
         [
             "AI Chat",
-            "Workflow",
             "Study Assistant",
             "Coding Assistant",
             "PDF Reader",
@@ -445,58 +444,6 @@ if section == "AI Chat":
             {"role": "assistant", "content": answer}
         )
 
-        st.rerun()
-
-
-
-elif section == "Workflow":
-
-    st.title("ORION Agent Workflow")
-    st.caption("Execution timeline of actual ORION operations.")
-
-    logs = st.session_state.get("workflow_logs", [])
-
-    total = len(logs)
-    completed = sum(1 for item in logs if item["status"] == "Completed")
-    failed = sum(1 for item in logs if item["status"] in ("Failed", "Fallback"))
-
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Total Events", total)
-    col2.metric("Completed", completed)
-    col3.metric("Issues", failed)
-
-    st.divider()
-    st.subheader("Execution Timeline")
-
-    if logs:
-        for item in reversed(logs):
-            status = item["status"]
-
-            symbol = {
-                "Completed": "✅",
-                "Started": "🔄",
-                "Failed": "❌",
-                "Fallback": "⚠️"
-            }.get(status, "•")
-
-            with st.container(border=True):
-                st.markdown(
-                    f"**{symbol} {item['step']}**"
-                )
-                st.caption(
-                    f"Time: {item['time']} · Status: {status}"
-                )
-
-                if item["detail"]:
-                    st.write(item["detail"])
-
-    else:
-        st.info(
-            "No workflow activity yet. Open AI Chat and ask ORION a question."
-        )
-
-    if st.button("Clear Workflow History"):
-        st.session_state.workflow_logs = []
         st.rerun()
 
 
